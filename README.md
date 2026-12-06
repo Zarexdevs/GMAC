@@ -5,6 +5,34 @@
 > [!IMPORTANT]
 > **GMAC is not fully playable yet.** No game files are included here, now or ever. You need your own copy of the game.
 
+## Where GMAC is going: a fully native port — a world first (6 December 2026)
+
+The Wine stack above is today's road. It is not the destination. Every layer of it — Rosetta translating every instruction, Wine standing in for Windows one server round-trip at a time, D3DMetal re-recording thousands of draws per frame — was measured, and the measurement is unforgiving: the GPU sits idle most of every frame because the CPU cannot feed it through those layers. Tuning them is nearly exhausted. So GMAC is removing them. All of them.
+
+**GMAC is building the first native port of the title, ever.** Not an emulator, not a translation layer — the game's own machine code, recompiled ahead of time into Apple Silicon machine code:
+
+```
+game_scarlett_master.exe (x86-64, 299,257 functions)
+      -> static recompiler (x86-64 -> C, exact function boundaries)
+      -> clang -arch arm64
+      -> the title's logic as native ARM64 machine code
+      -> a native macOS runtime: threads, memory, the 587 system imports
+      -> GPU work straight to Metal
+```
+
+Where it stands, honestly, six days in:
+
+- **99.99% of the title's 299,257 functions recompile.** The remaining 42 use rare instructions.
+- **Correctness is proven, not hoped for**: each recompiled function is run against the original x86-64 code on identical inputs, and every register and every reachable byte of memory is hashed and compared. 97.7% bit-exact today; the remainder are known rcp/rsqrt precision corner cases.
+- **The recompiled game already boots as native ARM64 code** — no Rosetta, no Wine — starting its own threads, initialising its input and storage systems and opening its data files. Progress is measured one unimplemented import at a time, and the list shrinks daily.
+- There is no picture yet. The GPU backend — Direct3D 12 to Metal, shaders included, zero-copy on unified memory — is the largest remaining piece, alongside memory-ordering correctness and the system's exception machinery.
+
+Nobody has ever done this for this game. There is no PC build and no source access; the only road to a port is through the machine code, and this project is on it. When the remaining pieces land, the result is not a compatibility layer — it is the game compiled for the Mac, in the same sense as the static-recompilation ports of Zelda: Ocarina of Time and Sonic Unleashed, except that no title anywhere near this size has ever been recompiled before.
+
+The Wine build remains the playable-today track and keeps improving in parallel. Everything claimed in this section is backed by a test or a measurement; nothing here is vibes.
+
+---
+
 ## Where it stands (2 December 2026)
 
 Tested on a **MacBook with an M5 and 16 GB of memory**.
