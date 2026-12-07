@@ -3,7 +3,12 @@
 **GTA VI on Apple Silicon Macs.** GMAC runs the Xbox Series build of Grand Theft Auto VI on an M-series Mac, from a copy of the game you own, through Wine, Apple's D3DMetal and Rosetta 2.
 
 > [!IMPORTANT]
-> **GMAC is not fully playable yet.** No game files are included here, now or ever. You need your own copy of the game.
+> **This repository is a project log, not a release.** There is nothing runnable here: no code, no
+> build, no instructions that produce a playable game, and there never will be game files, keys or
+> extracted data of any kind. Following related projects being removed from GitHub this week, the
+> implementation is not publicly distributed. This page documents the research and its progress.
+> You need your own copy of the game for anything described here, and nothing described here is
+> available for download.
 
 ## Where GMAC is going: a fully native port — a world first (6 December 2026)
 
@@ -30,6 +35,41 @@ Where it stands, honestly, six days in:
 Nobody has ever done this for this game. There is no PC build and no source access; the only road to a port is through the machine code, and this project is on it. When the remaining pieces land, the result is not a compatibility layer — it is the game compiled for the Mac, in the same sense as the static-recompilation ports of Zelda: Ocarina of Time and Sonic Unleashed, except that no title anywhere near this size has ever been recompiled before.
 
 The Wine build remains the playable-today track and keeps improving in parallel. Everything claimed in this section is backed by a test or a measurement; nothing here is vibes.
+
+---
+
+## Progress log
+
+**7 December 2026 — the native port boots into game code, first GPU frames on Metal.**
+The recompiled title now runs natively far enough to open its data files, start its own thread
+pool, initialise input, and issue real GPU work. The Metal backend replays every command list the
+title submits: pipelines compile from translated shaders, all draws and dispatches execute with
+none skipped, and frames come back off the GPU. The frames are black so far — the present chain
+and readback are verified correct, so the remaining suspects are in texture binding (macOS
+argument-buffer tiers) and render-target resolution. This is the ordinary state of a GPU backend
+being born: the structure is all there, the pixels are not yet.
+
+**6 December 2026 — the recompiler works, and can prove it.** 299,215 of the title's 299,257
+functions (99.99%) translate from x86-64 to C. Correctness is not a hope: every function is
+differentially tested against the original machine code running under Rosetta — same inputs,
+hashes of every register and all reachable memory compared — with 97.7% bit-exact and the
+remainder known floating-point rounding corners (`rcp`/`rsqrt`).
+
+**2–3 December 2026 — the Wine stack measured to its ceiling.** A full overnight experiment
+campaign on the tuned Wine build answered why frames cost what they cost: the GPU idles at
+36–50% utilisation because ~4,500 draws per frame cost 50–80 µs each to *record* through the
+translation layers, and memory-protection operations round-trip one at a time. Controlled
+experiments eliminated every other suspect (pixel cost, vertex cost, compute cost, barriers).
+The validated best configuration — targeted shader skips plus fault pre-faulting — is about
+2 fps in-world against a 1.5 fps baseline on a 16 GB machine: real, replicated, and proof that
+the road forward is removing the layers, not tuning them. Hence the native port.
+
+## What it looks like
+
+The world drawing through the Wine stack (the configuration above):
+
+<p align="center"><img src="media/world-small.png" alt="The game world rendering on a Mac" width="640"></p>
+<p align="center"><img src="media/frame.png" alt="A rendered frame" width="640"></p>
 
 ---
 
