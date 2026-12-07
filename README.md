@@ -64,14 +64,6 @@ The validated best configuration — targeted shader skips plus fault pre-faulti
 2 fps in-world against a 1.5 fps baseline on a 16 GB machine: real, replicated, and proof that
 the road forward is removing the layers, not tuning them. Hence the native port.
 
-## What it looks like
-
-The world drawing through the Wine stack (the configuration above):
-
-<p align="center"><img src="media/world-small.png" alt="The game world rendering on a Mac" width="640"></p>
-<p align="center"><img src="media/frame.png" alt="A rendered frame" width="640"></p>
-
----
 
 ## Where it stands (2 December 2026)
 
